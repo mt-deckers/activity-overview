@@ -143,7 +143,7 @@
   walked: 0
   ran: 0
   cycled: 0
-  swam: 0
+  swam: 0 + 840 + # 5 meter pro Bahn von Elisabethhalle Besuch #2 bis inkl. 5.10.26!!
 2026-11:
   walked: 0
   ran: 0
