@@ -1,18 +1,5 @@
 #!/bin/bash
 
-#docker build -t workout-extractor .
-
-#docker run --rm \
-#  -v /opt/bin/data_archive/data/workout/reps.ods:/input/reps.ods \
-#  -v $(pwd)/output:/output \
-#  workout-extractor \
-#  --sheet 2023 --range A1:D1 \
-#  --sheet 2024 --range A1:D12 \
-#  --sheet 2025 --range A1:D12 \
-#  --sheet 2026 --range A1:D12 \
-#  --file /input/reps.ods \
-#  --out /output/data/data.json
-
 cat << EOF
 -----------------------------------------------------
 start local server via:
@@ -27,9 +14,15 @@ https://github.com/mt-deckers/activity-overview/deployments
 See the latest deployment here:
 https://mt-deckers.github.io/activity-overview/
 -----------------------------------------------------
+
+import a watch export (the range decides what gets written, not the export):
+
+  python3 import_fit.py --range 2026-01..2026-12 exportSportData_<id>_<date>/
+
+run the tests:
+
+  docker run --rm -v \$(pwd):/app -w /app node:22-alpine node --test 'test/*.test.js'
+  docker run --rm -v \$(pwd):/app -w /app python:3.12-slim sh -c \\
+    "pip install pytest -q --root-user-action=ignore && python -m pytest -q"
+-----------------------------------------------------
 EOF
-
-#docker run --rm -v $(pwd):/data python:3.12-slim sh -c "pip install pyyaml -q --root-user-action=ignore --disable-pip-version-check && python /data/convert.py"
-
-#docker build --file Dockerfile.convert -t convert .
-docker run --rm -v $(pwd):/data convert python convert.py

@@ -1,0 +1,4 @@
+{
+  "type": "commonjs",
+  "description": "Scopes the vendored UMD bundle back to CommonJS so node can require() it from the tests; the root package.json declares ES modules for our own files."
+}

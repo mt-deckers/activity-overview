@@ -1,0 +1,9 @@
+{
+  "name": "activity-overview",
+  "private": true,
+  "type": "module",
+  "description": "No dependencies and no build step. package.json exists so node treats the .js files as ES modules when running the tests; the browser loads the same files directly.",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  }
+}

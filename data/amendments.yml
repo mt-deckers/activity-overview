@@ -1,0 +1,52 @@
+---
+# Everything the watch could not know, and everything it got wrong.
+#
+# Month files are regenerated from FIT on every import and must never be hand-edited.
+# This file is the opposite: it is never touched by the importer, so it is the only
+# safe home for manual numbers.
+#
+# `add` is the only operation. It may be negative -- that is how a car ride the watch
+# logged as a walk gets removed. `note` says why the number moved.
+
+# -- Before the watch ----------------------------------------------------------------
+# Runs measured by hand in Google Maps. No FIT session exists for these months.
+2023-12:
+  - {sport: ran, add: 21.50, note: "pre-watch, measured in Google Maps"}
+2024-01:
+  - {sport: ran, add: 14.00, note: "pre-watch, measured in Google Maps"}
+2024-02:
+  - {sport: ran, add: 34.10, note: "pre-watch, measured in Google Maps"}
+
+# The COROS export begins 2024-03-17, so the first half of March exists only by hand.
+# These two deltas are tied to that export window: re-importing 2024-03 from a dump
+# that reaches further back would double-count them.
+2024-03:
+  - {sport: walked, add: 32.39, note: "01.-16.03., before the export window"}
+  - {sport: ran,    add: 12.60, note: "01.-16.03., before the export window"}
+
+# -- Car rides the watch logged as walks -----------------------------------------------
+2024-06:
+  - {sport: walked, add: -20.55, note: "04.06. car ride tracked as a walk"}
+2024-12:
+  - {sport: walked, add: -25.63, note: "12.12. car ride tracked as a walk"}
+
+# -- Hand-measured run -----------------------------------------------------------------
+2026-03:
+  - {sport: ran, add: 15.49, note: "measured in Google Maps, no watch session"}
+
+# -- Pool length was set wrong on the watch ---------------------------------------------
+# The watch stores the pool length it was *configured* with, not the one you swim in.
+# The 1910 hall is 27 m and was recorded at 25 m until 22.10.2026 -- 2 m short per lap.
+2026-06:
+  - {sport: swam, add: 0.71, note: "27m pool recorded at 25m setting, 356 laps x 2m"}
+2026-07:
+  - {sport: swam, add: 0.60, note: "27m pool recorded at 25m setting, 302 laps x 2m"}
+2026-08:
+  - {sport: swam, add: 0.96, note: "27m pool recorded at 25m setting, 480 laps x 2m"}
+2026-09:
+  - {sport: swam, add: 0.97, note: "27m pool recorded at 25m setting, 487 laps x 2m"}
+# Elisabethhalle is 25 m and was recorded at 20 m on 02.10. and 05.10. -- 5 m per lap,
+# across 168 laps. This is the "+ 840" that used to sit in a comment in data.yml.
+2026-10:
+  - {sport: swam, add: 0.84, note: "Elisabethhalle 25m pool at 20m setting, 168 laps x 5m"}
+  - {sport: swam, add: 0.82, note: "27m pool recorded at 25m setting until 25.10., 408 laps x 2m"}

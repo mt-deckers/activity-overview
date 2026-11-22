@@ -1,0 +1,31 @@
+---
+# Every sport the app charts. A key appears here or it is not charted at all.
+#
+# fit_sport is the FIT `session.sport` id the importer maps from; a sport without one
+# is manual-only (it can still be built up from amendments.yml). Sports the watch
+# records without distance -- weight training, jump rope, yoga -- are deliberately
+# absent: they have no kilometres to contribute.
+#
+# Series are grouped by unit, so adding a sport measured in anything but km gives it
+# its own chart rather than polluting the distance axis.
+
+walked:
+  label: Walked
+  color: "#3B82F6"
+  unit: km
+  fit_sport: 11
+ran:
+  label: Ran
+  color: "#EF4444"
+  unit: km
+  fit_sport: 1
+cycled:
+  label: Cycled
+  color: "#10B981"
+  unit: km
+  fit_sport: 2
+swam:
+  label: Swam
+  color: "#F59E0B"
+  unit: km
+  fit_sport: 5

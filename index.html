@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MD - Activity Overview</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script defer src="script.js"></script>
+  <!-- vendored: the data is useless without a YAML parser, so it does not ride on a CDN -->
+  <script src="vendor/js-yaml.min.js"></script>
+  <script type="module" src="script.js"></script>
   <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📈</text></svg>">
   <style>
@@ -46,20 +48,12 @@
 <body class="bg-gray-100 text-gray-800">
   <div class="max-w-3xl mx-auto p-6">
     <h1 class="text-3xl font-bold mb-6 text-center">MD - Activity Overview</h1>
-    <h1 class="text-2xl font-bold mb-6 text-center">Monthly</h1>
-    <canvas id="activityChart" class="bg-white rounded-lg shadow p-4"></canvas>
-    <br>
-    <h1 class="text-2xl font-bold mb-6 text-center">Yearly Summary</h1>
-    <canvas id="activityChartYearly" class="bg-white rounded-lg shadow p-4"></canvas>
-    <br>
-<!--
-    <h1 class="text-2xl font-bold mb-6 text-center">Total Summary</h1>
-    <canvas id="activityChartTotal" class="bg-white rounded-lg shadow p-4"></canvas>
-    <br>
--->
-      <!-- % of yearly goal - how much is 2026 run value of target 600-->
+    <!-- one monthly + one yearly chart per unit, built from data/sports.yml -->
+    <div id="charts"></div>
     <h1 class="text-2xl font-bold mb-4 text-center">Yearly Goals</h1>
     <ul id="goals" class="space-y-2"></ul>
+    <br>
+    <div id="amendments"></div>
     <br>
     <p class="text-center italic my-16">Quam longe pro victoria ibis?</p>
     <br>
