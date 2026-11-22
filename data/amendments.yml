@@ -36,7 +36,7 @@
 
 # -- Pool length was set wrong on the watch ---------------------------------------------
 # The watch stores the pool length it was *configured* with, not the one you swim in.
-# The 1910 hall is 27 m and was recorded at 25 m until 22.10.2026 -- 2 m short per lap.
+# The 27 m pool was recorded at 25 m until 22.10.2026 -- 2 m short per lap.
 2026-06:
   - {sport: swam, add: 0.71, note: "27m pool recorded at 25m setting, 356 laps x 2m"}
 2026-07:
@@ -45,8 +45,8 @@
   - {sport: swam, add: 0.96, note: "27m pool recorded at 25m setting, 480 laps x 2m"}
 2026-09:
   - {sport: swam, add: 0.97, note: "27m pool recorded at 25m setting, 487 laps x 2m"}
-# Elisabethhalle is 25 m and was recorded at 20 m on 02.10. and 05.10. -- 5 m per lap,
+# 25 m pool was recorded at 20 m on 02.10. and 05.10. -- 5 m per lap,
 # across 168 laps. This is the "+ 840" that used to sit in a comment in data.yml.
 2026-10:
-  - {sport: swam, add: 0.84, note: "Elisabethhalle 25m pool at 20m setting, 168 laps x 5m"}
+  - {sport: swam, add: 0.84, note: "25m pool at 20m setting, 168 laps x 5m"}
   - {sport: swam, add: 0.82, note: "27m pool recorded at 25m setting until 25.10., 408 laps x 2m"}

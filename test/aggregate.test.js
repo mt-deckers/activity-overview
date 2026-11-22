@@ -80,8 +80,8 @@ test("several amendments on one month and sport all apply", () => {
     data: { "2026-10": { swam: 22.36 } },
     amendments: {
       "2026-10": [
-        { sport: "swam", add: 0.84, note: "Elisabethhalle at 20m" },
-        { sport: "swam", add: 0.82, note: "27m hall at 25m" },
+        { sport: "swam", add: 0.84, note: "25m pool at 20m setting" },
+        { sport: "swam", add: 0.82, note: "27m pool at 25m setting" },
       ],
     },
   });
