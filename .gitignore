@@ -32,3 +32,4 @@ activity_calories-export*
 # raw watch exports - hundreds of MB of .fit, imported into data/ and not committed
 exportSportData_*
 node_modules
+dev/
