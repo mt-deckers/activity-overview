@@ -6,7 +6,7 @@ cycling / swimming. A static page with no build step: the browser reads the YAML
 
 ## Run locally
 
-`python3 -m http.server 8000`
+`python3 -m http.server 54587`
 
 ## Deploy
 
@@ -19,6 +19,8 @@ data/2026-10.yml     one file per month, written by import_fit.py - never edit b
 data/amendments.yml  every manual correction, with the reason - never touched by import
 data/sports.yml      which sports are charted, their colour and unit
 data/goals.json      the goal list
+vendor/js-yaml.min.js  the only third-party file in the repo, vendored rather than CDN
+package.json         "type": "module" plus the test script. No dependencies, no build.
 ```
 
 **Month files are machine-owned and disposable; `amendments.yml` is human-owned and
@@ -39,6 +41,23 @@ python3 import_fit.py --range 2026-01..2026-12 exportSportData_<id>_<date>/
 Each month in range is rewritten wholesale. Sessions outside it are counted and
 reported, not an error. Stdlib only -- no pip, no Docker needed.
 
+The importer wants a **directory**. COROS sometimes hands you a flat `.zip` of the
+whole export instead, so unpack it first:
+
+```
+unzip -q exportSportData_<id>_<date>.zip -d export/
+python3 import_fit.py --range 2026-11..2026-11 export/
+```
+
+(The `.zip` *bundles inside* an export are a different thing -- a multi-sport activity
+splits into several `.fit` segments and ships as one zip. The importer reads those
+itself.) Raw exports are gitignored; they run to hundreds of MB and the numbers in
+`data/` are the only thing worth committing.
+
+Re-importing an open month is normal: it is rewritten from the newer export. Just do
+not amend a month until it has closed, or the amendment double-counts against the
+fuller re-import.
+
 ## Adding a sport
 
 Add a key to `data/sports.yml`. If the watch records it with a distance, give it the
@@ -48,5 +67,18 @@ distance axis.
 
 ## Tests
 
-`./run.sh` prints the two commands. `test/*.test.js` covers the aggregation,
-`test_import_fit.py` covers the importer.
+`./run.sh` prints the Docker one-liners. With node and pytest already installed:
+
+```
+npm test                 # or: node --test 'test/*.test.js'
+python3 -m pytest -q
+```
+
+- `test/aggregate.test.js` -- the aggregation, on synthetic input
+- `test/data.test.js` -- the real `data/` directory: that every sport has a registry
+  entry, that every amendment names a reason, and that the yearly totals still
+  reproduce the old spreadsheet. It never asserts a value for the current month, since
+  an open month keeps changing; `LAST_CLOSED` at the top names the newest month the
+  figures were checked against. **Raise it when a month ends and you re-import it.**
+- `test_import_fit.py` -- the importer, including a pass over the full export if one
+  is present
