@@ -74,11 +74,15 @@ npm test                 # or: node --test 'test/*.test.js'
 python3 -m pytest -q
 ```
 
-- `test/aggregate.test.js` -- the aggregation, on synthetic input
+- `test/aggregate.test.js` -- the aggregation, on synthetic input, plus the time-based
+  rules (`dataIssues`) exercised at fixed clocks: a month file dated in the future, an
+  amendment on a month that has not ended, a system clock behind the data
 - `test/data.test.js` -- the real `data/` directory: that every sport has a registry
   entry, that every amendment names a reason, and that the yearly totals still
   reproduce the old spreadsheet. It never asserts a value for the current month, since
-  an open month keeps changing; `LAST_CLOSED` at the top names the newest month the
-  figures were checked against. **Raise it when a month ends and you re-import it.**
+  an open month keeps changing. `LAST_CLOSED` at the top marks how far the pinned
+  historical figures reach -- it is a coverage marker, not a chore, and leaving it
+  alone forever breaks nothing. Newer months are still checked structurally; they are
+  just not reconciled against the old spreadsheet.
 - `test_import_fit.py` -- the importer, including a pass over the full export if one
   is present

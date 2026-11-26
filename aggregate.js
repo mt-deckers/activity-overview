@@ -80,6 +80,28 @@ export function buildData({ months, data = {}, amendments = {}, sports }) {
   return { months, monthly, years, yearly, sports: keys, unitGroups, ignored: [...ignored] };
 }
 
+/**
+ * The rules a data/ directory has to obey, as data rather than assertions, so they can
+ * be checked at any point in time instead of only at "now".
+ *
+ * @param monthsOnDisk ["2024-03", ...]  the month files that exist
+ * @param amendments   {"2024-03": [...]}
+ * @param lastClosed   how far the pinned historical figures reach
+ * @param now          the clock to judge against; defaults to the real one
+ * @returns every violation found, each as a list -- all empty means all good
+ */
+export function dataIssues({ monthsOnDisk = [], amendments = {}, lastClosed, now }) {
+  const cur = currentMonth(now);
+  return {
+    // a month that has not started cannot have been imported
+    futureMonthFiles: monthsOnDisk.filter((m) => m > cur),
+    // amending a month still being written double-counts against the next re-import
+    openAmendments: Object.keys(amendments).filter((m) => m >= cur),
+    // pinning figures to a month that has not ended yet makes them change under you
+    lastClosedNotClosed: lastClosed !== undefined && lastClosed >= cur ? [lastClosed] : [],
+  };
+}
+
 /** Flattened amendment list, newest month first -- the app shows these as footnotes. */
 export function amendmentLog(amendments) {
   return Object.entries(amendments)

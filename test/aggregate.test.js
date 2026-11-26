@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildData, monthRange, currentMonth, amendmentLog } from "../aggregate.js";
+import { buildData, dataIssues, monthRange, currentMonth, amendmentLog } from "../aggregate.js";
 
 const SPORTS = {
   walked: { label: "Walked", color: "#3B82F6", unit: "km" },
@@ -143,4 +143,75 @@ test("amendmentLog flattens newest month first", () => {
   });
   assert.deepEqual(log.map((a) => a.month), ["2026-10", "2026-10", "2024-03"]);
   assert.equal(log[0].note, "b");
+});
+
+// --- the time-based rules, checked at fixed clocks instead of whatever today is -----
+// This is what stops the suite rotting: the guards in data.test.js run once at the real
+// "now", and these run the same code at the dates that actually matter.
+
+const AT = (iso) => new Date(iso);
+const LIVE = {
+  monthsOnDisk: ["2024-03", "2026-09", "2026-10"],
+  amendments: { "2023-12": [], "2026-10": [] },
+  lastClosed: "2026-10",
+};
+
+test("rules pass once the newest data has closed", () => {
+  assert.deepEqual(dataIssues({ ...LIVE, now: AT("2026-11-24T12:00:00Z") }), {
+    futureMonthFiles: [], openAmendments: [], lastClosedNotClosed: [],
+  });
+});
+
+test("rules still pass years later with LAST_CLOSED left untouched", () => {
+  // the whole point: never editing LAST_CLOSED must not break anything
+  const future = {
+    monthsOnDisk: [...LIVE.monthsOnDisk, "2026-11", "2026-12", "2027-01", "2027-02"],
+    amendments: { ...LIVE.amendments, "2026-11": [], "2027-01": [] },
+    lastClosed: "2026-10",
+  };
+  assert.deepEqual(dataIssues({ ...future, now: AT("2027-03-10T12:00:00Z") }), {
+    futureMonthFiles: [], openAmendments: [], lastClosedNotClosed: [],
+  });
+});
+
+test("a month file dated in the future is caught", () => {
+  const { futureMonthFiles } = dataIssues({
+    monthsOnDisk: ["2026-10", "2026-12", "2027-05"],
+    now: AT("2026-11-24T12:00:00Z"),
+  });
+  assert.deepEqual(futureMonthFiles, ["2026-12", "2027-05"]);
+});
+
+test("an amendment on the current month is caught, the month before it is not", () => {
+  const { openAmendments } = dataIssues({
+    amendments: { "2026-10": [], "2026-11": [], "2026-12": [] },
+    now: AT("2026-11-24T12:00:00Z"),
+  });
+  assert.deepEqual(openAmendments, ["2026-11", "2026-12"]);
+});
+
+test("pinning figures to a month that has not ended is caught", () => {
+  const open = dataIssues({ lastClosed: "2026-11", now: AT("2026-11-24T12:00:00Z") });
+  assert.deepEqual(open.lastClosedNotClosed, ["2026-11"]);
+  const closed = dataIssues({ lastClosed: "2026-10", now: AT("2026-11-24T12:00:00Z") });
+  assert.deepEqual(closed.lastClosedNotClosed, []);
+});
+
+test("a clock behind the data flags it rather than passing quietly", () => {
+  // wrong system clock, or month files from the future -- either way, say so
+  const issues = dataIssues({ ...LIVE, now: AT("2025-06-15T12:00:00Z") });
+  assert.deepEqual(issues.futureMonthFiles, ["2026-09", "2026-10"]);
+  assert.deepEqual(issues.openAmendments, ["2026-10"]);
+  assert.deepEqual(issues.lastClosedNotClosed, ["2026-10"]);
+});
+
+test("the last day of a month still counts that month as open", () => {
+  // boundary: 30.11. is still November, so November may not be amended yet
+  const issues = dataIssues({
+    amendments: { "2026-11": [] },
+    lastClosed: "2026-11",
+    now: AT("2026-11-30T23:00:00Z"),
+  });
+  assert.deepEqual(issues.openAmendments, ["2026-11"]);
+  assert.deepEqual(issues.lastClosedNotClosed, ["2026-11"]);
 });

@@ -3,14 +3,19 @@
 //
 // Nothing here asserts a value for the *current* month. An open month keeps changing
 // until it ends, and gets rewritten by every re-import, so pinning numbers to it
-// produces a test that fails for no reason. LAST_CLOSED is the newest month these
-// figures were checked against; raise it once a month has ended and been imported.
+// produces a test that fails for no reason.
+//
+// LAST_CLOSED marks how far the pinned historical figures reach. It is a coverage
+// marker, not a chore: leaving it alone forever is fine and nothing breaks. Months
+// past it are still checked structurally -- registry, amendment shape, no files from
+// the future -- they just are not value-reconciled against the old spreadsheet.
+// Raise it only if you want those figures pinned too.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { buildData, monthRange, currentMonth, START } from "../aggregate.js";
+import { buildData, dataIssues, monthRange, currentMonth, START } from "../aggregate.js";
 
 const LAST_CLOSED = "2026-10";
 
@@ -23,10 +28,18 @@ const monthFile = (m) => path.join(root, "data", `${m}.yml`);
 const sports = read("data/sports.yml");
 const amendments = read("data/amendments.yml");
 
-// the full axis the browser would build, so month rollover never breaks the suite...
+// Month files are read from the directory, not from a clock-derived range: the figures
+// below must mean the same thing whatever today is. (The browser cannot list a
+// directory on GitHub Pages, which is why it walks a range instead.)
+const onDisk = fs
+  .readdirSync(path.join(root, "data"))
+  .filter((f) => /^\d{4}-\d{2}\.yml$/.test(f))
+  .map((f) => f.slice(0, 7))
+  .sort();
+const data = Object.fromEntries(onDisk.map((m) => [m, read(`data/${m}.yml`)]));
+
+// the axis the browser would build today -- only used for the registry check
 const months = monthRange(START, currentMonth());
-const data = {};
-for (const m of months) if (fs.existsSync(monthFile(m))) data[m] = read(`data/${m}.yml`);
 const d = buildData({ months, data, amendments, sports });
 
 // ...and a second pass over the closed window only, which is what the figures below
@@ -36,14 +49,15 @@ const closedData = Object.fromEntries(Object.entries(data).filter(([m]) => m <= 
 const c = buildData({ months: closed, data: closedData, amendments, sports });
 const at = (sport, month) => c.monthly[sport][c.months.indexOf(month)];
 
-test("LAST_CLOSED is actually closed", () => {
-  assert.ok(LAST_CLOSED < currentMonth(), `${LAST_CLOSED} has not ended yet`);
-});
-
-test("no month file exists for a month that has not started", () => {
-  const future = months.filter((m) => m > currentMonth());
-  assert.deepEqual(future, []);
-  assert.ok(!fs.existsSync(monthFile("2027-01")));
+test("the data obeys every time-based rule, as of today", () => {
+  // the rules themselves are exercised across many clocks in aggregate.test.js;
+  // here they are applied once, to the real directory, at the real "now"
+  assert.ok(onDisk.length > 0, "expected month files in data/");
+  assert.deepEqual(dataIssues({ monthsOnDisk: onDisk, amendments, lastClosed: LAST_CLOSED }), {
+    futureMonthFiles: [],
+    openAmendments: [],
+    lastClosedNotClosed: [],
+  });
 });
 
 test("every sport in the data has a registry entry", () => {
@@ -58,13 +72,6 @@ test("every amendment names a known sport, a numeric add and a reason", () => {
       assert.equal(typeof a.add, "number", `${month}/${a.sport}: add must be a number`);
       assert.ok(a.note?.length > 0, `${month}/${a.sport}: amendments must say why`);
     }
-  }
-});
-
-test("no amendment touches an open month", () => {
-  // amending a month that is still being written double-counts against the re-import
-  for (const month of Object.keys(amendments)) {
-    assert.ok(month <= LAST_CLOSED, `${month} is still open; amend it after it ends`);
   }
 });
 
