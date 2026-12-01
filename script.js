@@ -38,6 +38,11 @@ const renderGoals = (goals, yearly) => {
     // no progress object at all means the entry is a plain record, not something to tick off
     const hasProgress = goal.progress !== undefined;
     const { activity, target, completed, done: explicitDone } = goal.progress ?? {};
+    // `done` is three-state: true, false, or "retired" -- a goal given up on rather than
+    // met or missed. Retiring is always a manual edit; nothing here infers it from the
+    // clock. A retired goal keeps its row, greyed, with no marker and no bar: it is
+    // neither ticked off nor still running.
+    const retired = explicitDone === "retired";
     // a yearly goal derives its value from the activity data; a dated one states it
     const isYearly = activity !== undefined;
     const label = isYearly ? goal.year : goal.date;
@@ -48,27 +53,33 @@ const renderGoals = (goals, yearly) => {
     if (isYearly) {
       // sum across multiple activities for combo goals, e.g. walked + ran
       achieved = [].concat(activity).reduce((sum, a) => sum + (yearly[a]?.[goal.year] || 0), 0);
-      done = achieved >= target;
+      done = !retired && achieved >= target;
     } else {
       achieved = completed;
       // only comparable numbers can decide this for us; otherwise the file says so
       done =
-        typeof achieved === "number" && typeof target === "number"
-          ? achieved >= target
-          : explicitDone === true;
+        retired
+          ? false
+          : typeof achieved === "number" && typeof target === "number"
+            ? achieved >= target
+            : explicitDone === true;
     }
 
     const numeric = typeof achieved === "number" && typeof target === "number";
-    // a finished yearly goal drops its bar; a dated one keeps it, so >100% stays visible
-    const showBar = numeric && !(isYearly && done);
-    // a dated goal with no bar prints its result verbatim, met or missed
-    const note = !isYearly && !showBar && achieved !== undefined ? achieved : null;
+    // a finished yearly goal drops its bar; a dated one keeps it, so >100% stays visible.
+    // a retired one never draws one -- a part-filled track is exactly the "still running"
+    // look retiring is meant to remove
+    const showBar = numeric && !retired && !(isYearly && done);
+    // a dated goal with no bar prints its result verbatim, met or missed. a retired goal
+    // says nothing on its own; anything worth recording goes in `subtext`, by hand
+    const note = !isYearly && !showBar && !retired && achieved !== undefined ? achieved : null;
     // hidden rather than dropped, so the text still lines up with the ticked entries
-    const marker = hasProgress
-      ? `<span class="${done ? "text-green-500" : "text-gray-400"} mr-2">${done ? "✔" : "○"}</span>`
-      : `<span class="invisible mr-2">○</span>`;
+    const marker =
+      hasProgress && !retired
+        ? `<span class="${done ? "text-green-500" : "text-gray-400"} mr-2">${done ? "✔" : "○"}</span>`
+        : `<span class="invisible mr-2">○</span>`;
 
-    const li = el("li", "bg-white p-3 rounded shadow", `
+    const li = el("li", `bg-white p-3 rounded shadow${retired ? " text-gray-400" : ""}`, `
       <div class="flex items-center">
         ${marker}
         <span>${label} &middot; ${goal.text}</span>

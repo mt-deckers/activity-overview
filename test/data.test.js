@@ -27,6 +27,7 @@ const monthFile = (m) => path.join(root, "data", `${m}.yml`);
 
 const sports = read("data/sports.yml");
 const amendments = read("data/amendments.yml");
+const goals = JSON.parse(fs.readFileSync(path.join(root, "data/goals.json"), "utf8"));
 
 // Month files are read from the directory, not from a clock-derived range: the figures
 // below must mean the same thing whatever today is. (The browser cannot list a
@@ -140,4 +141,24 @@ test("the closed series still reproduces the old spreadsheet, to the kilometre",
   close(c.yearly.swam["2026"], 62.98 + 4.9, 0.02, "2026 swam through October, corrected");
 
   assert.deepEqual(c.years, ["2024", "2025", "2026"]);
+});
+
+test("every goal states a progress the renderer understands", () => {
+  // `done` is the three-state: true, false, "retired". A typo like "retire" would
+  // otherwise render as a plain unfinished goal instead of a greyed-out one.
+  for (const g of goals) {
+    const label = g.year ?? g.date;
+    assert.ok(label !== undefined, `goal "${g.text}" needs a year or a date`);
+    if (g.progress === undefined) continue;
+    const { activity, target, done } = g.progress;
+    assert.ok(
+      done === undefined || done === true || done === false || done === "retired",
+      `${label} "${g.text}": done must be true, false or "retired", got ${JSON.stringify(done)}`,
+    );
+    // a yearly goal is driven by the charts, so its activities have to be charted
+    for (const a of [].concat(activity ?? [])) {
+      assert.ok(a in sports, `${label} "${g.text}": unknown activity ${a}`);
+      assert.equal(typeof target, "number", `${label} "${g.text}": needs a numeric target`);
+    }
+  }
 });

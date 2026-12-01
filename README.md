@@ -65,6 +65,22 @@ FIT `sport` id and the importer picks it up; otherwise build it from `amendments
 A sport measured in anything but km gets its own chart rather than sharing the
 distance axis.
 
+## Retiring a goal
+
+A goal in `data/goals.json` is met or it is retired -- nothing is inferred from the
+calendar. `progress.done` is three-state:
+
+```
+true        met. green tick, no bar
+false       still running. grey circle, progress bar
+"retired"   given up on. greyed out, no marker, no bar
+```
+
+A yearly goal (one with `progress.activity`) ticks itself off as soon as the charted
+distance passes `target`, so it never needs `done: true` -- but it will keep showing a
+part-filled bar forever once the year is over, which is what `"retired"` is for. The
+row stays in the list; put the final figure in `subtext` if it is worth keeping.
+
 ## Tests
 
 `./run.sh` prints the Docker one-liners. With node and pytest already installed:
@@ -78,7 +94,8 @@ python3 -m pytest -q
   rules (`dataIssues`) exercised at fixed clocks: a month file dated in the future, an
   amendment on a month that has not ended, a system clock behind the data
 - `test/data.test.js` -- the real `data/` directory: that every sport has a registry
-  entry, that every amendment names a reason, and that the yearly totals still
+  entry, that every amendment names a reason, that every goal states a `done` the
+  renderer understands, and that the yearly totals still
   reproduce the old spreadsheet. It never asserts a value for the current month, since
   an open month keeps changing. `LAST_CLOSED` at the top marks how far the pinned
   historical figures reach -- it is a coverage marker, not a chore, and leaving it
