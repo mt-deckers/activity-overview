@@ -74,10 +74,11 @@ const renderGoals = (goals, yearly) => {
     // says nothing on its own; anything worth recording goes in `subtext`, by hand
     const note = !isYearly && !showBar && !retired && achieved !== undefined ? achieved : null;
     // hidden rather than dropped, so the text still lines up with the ticked entries
+    // █ ▓ ▒ ░       ▱ ▰      ●
     const marker =
       hasProgress && !retired
         ? `<span class="${done ? "text-green-500" : "text-gray-400"} mr-2">${done ? "✔" : "○"}</span>`
-        : `<span class="invisible mr-2">○</span>`;
+        : `<span class="mr-2">●</span>`;
 
     const li = el("li", `bg-white p-3 rounded shadow${retired ? " text-gray-400" : ""}`, `
       <div class="flex items-center">
