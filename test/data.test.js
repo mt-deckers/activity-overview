@@ -76,13 +76,12 @@ test("every amendment names a known sport, a numeric add and a reason", () => {
 });
 
 test("months before the watch exist only as amendments", () => {
-  for (const m of ["2023-12", "2024-01", "2024-02"]) {
+  for (const m of ["2024-01", "2024-02"]) {
     assert.ok(!fs.existsSync(monthFile(m)), `${m} must have no month file`);
   }
-  assert.equal(at("ran", "2023-12"), 21.5);
   assert.equal(at("ran", "2024-01"), 14);
   assert.equal(at("ran", "2024-02"), 34.1);
-  assert.equal(at("walked", "2023-12"), null);
+  assert.equal(at("walked", "2024-01"), null);
 });
 
 test("March 2024 adds back the half-month the export cannot reach", () => {
@@ -140,6 +139,5 @@ test("the closed series still reproduces the old spreadsheet, to the kilometre",
   // swim is genuinely new: FIT distance plus 4.90 km of pool-length corrections
   close(c.yearly.swam["2026"], 62.98 + 4.9, 0.02, "2026 swam through October, corrected");
 
-  assert.deepEqual(c.years, ["2023", "2024", "2025", "2026"]);
-  assert.equal(c.yearly.ran["2023"], 21.5);
+  assert.deepEqual(c.years, ["2024", "2025", "2026"]);
 });

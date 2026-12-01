@@ -10,8 +10,6 @@
 
 # -- Before the watch ----------------------------------------------------------------
 # Runs measured by hand in Google Maps. No FIT session exists for these months.
-2023-12:
-  - {sport: ran, add: 21.50, note: "pre-watch, measured in Google Maps"}
 2024-01:
   - {sport: ran, add: 14.00, note: "pre-watch, measured in Google Maps"}
 2024-02:

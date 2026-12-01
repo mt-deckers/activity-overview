@@ -1,7 +1,7 @@
 // Turning the per-month YAML files into the shape the charts want. No DOM, no fetch,
 // no YAML in here -- it takes plain objects so the whole thing is testable in node.
 
-export const START = "2023-12";
+export const START = "2024-01";
 
 /** Inclusive list of "YYYY-MM" labels. The chart's x-axis is this, gaps and all. */
 export function monthRange(start, end) {
