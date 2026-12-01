@@ -165,12 +165,14 @@ const renderCharts = (d) => {
   }
 };
 
-/** The manual corrections, shown rather than buried -- every number the watch could
- *  not know is visible here with the reason it was changed. */
+/** The amendments, folded away rather than deleted -- every number the watch could not
+ *  know is one click from visible, with the reason it was changed. A native <details>,
+ *  so it needs no state and no script to open. */
 const renderAmendments = (amendments, registry) => {
   const host = document.getElementById("amendments");
   if (!amendments.length) return;
-  host.appendChild(el("h2", "text-2xl font-bold mb-4 text-center", "Manual corrections"));
+  const box = el("details");
+  box.appendChild(el("summary", "text-2xl font-bold mb-4 text-center text-gray-400", "Amendments"));
   const list = el("ul", "space-y-1 text-xs text-gray-500");
   for (const a of amendments) {
     const sign = a.add < 0 ? "−" : "+";
@@ -181,7 +183,8 @@ const renderAmendments = (amendments, registry) => {
       ${a.note ? `&mdash; ${a.note}` : ""}
     `));
   }
-  host.appendChild(list);
+  box.appendChild(list);
+  host.appendChild(box);
 };
 
 load()
