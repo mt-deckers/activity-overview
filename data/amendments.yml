@@ -22,11 +22,11 @@
   - {sport: walked, add: 32.39, note: "01.-16.03., before the export window"}
   - {sport: ran,    add: 12.60, note: "01.-16.03., before the export window"}
 
-# -- Car rides the watch logged as walks -----------------------------------------------
+# -- Other activities tracked as walks -----------------------------------------------
 2024-06:
-  - {sport: walked, add: -20.55, note: "04.06. car ride tracked as a walk"}
+  - {sport: walked, add: -20.55, note: "other activity tracked as a walk"}
 2024-12:
-  - {sport: walked, add: -25.63, note: "12.12. car ride tracked as a walk"}
+  - {sport: walked, add: -25.63, note: "other activity tracked as a walk"}
 
 # -- Hand-measured run -----------------------------------------------------------------
 2026-03:
