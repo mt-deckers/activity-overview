@@ -77,7 +77,7 @@ export function buildData({ months, data = {}, amendments = {}, sports }) {
     (unitGroups[unit] ??= []).push(sport);
   }
 
-  return { months, monthly, years, yearly, sports: keys, unitGroups, ignored: [...ignored] };
+  return { months, monthly, years, yearly, totals, sports: keys, unitGroups, ignored: [...ignored] };
 }
 
 /**
@@ -107,4 +107,140 @@ export function amendmentLog(amendments) {
   return Object.entries(amendments)
     .sort((a, b) => b[0].localeCompare(a[0]))
     .flatMap(([month, list]) => list.map((a) => ({ month, ...a })));
+}
+
+
+// --- Highlights ---------------------------------------------------------------------
+// A short, hand-picked summary over a window of months -- "the year in review". The
+// window and the slots both live in data/highlights.yml; nothing here is derived from
+// the calendar, so last year's review keeps saying what it said.
+
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July",
+  "August", "September", "October", "November", "December"];
+
+/** YAML turns an unquoted 2026-01-01 into a Date and leaves 2026-01 a string. Both mean
+ *  a month here, and neither should reach the comparisons below in its own shape. */
+const asMonth = (v) =>
+  v instanceof Date
+    ? `${v.getUTCFullYear()}-${String(v.getUTCMonth() + 1).padStart(2, "0")}`
+    : typeof v === "string" && /^\d{4}-\d{2}/.test(v)
+      ? v.slice(0, 7)
+      : null;
+
+/** "2026-01".."2026-12" -> "January - December 2026", for the section subtitle. */
+export function formatMonthRange(from, to) {
+  const name = (m) => MONTH_NAMES[Number(m.split("-")[1]) - 1];
+  const year = (m) => m.split("-")[0];
+  if (from === to) return `${name(from)} ${year(from)}`;
+  if (year(from) === year(to)) return `${name(from)} \u2013 ${name(to)} ${year(to)}`;
+  return `${name(from)} ${year(from)} \u2013 ${name(to)} ${year(to)}`;
+}
+
+/** Inclusive sum of the given sports over the [from, to] window of "YYYY-MM" keys. */
+const sumWindow = (totals, sports, from, to) => {
+  let sum = 0;
+  for (const [month, row] of Object.entries(totals)) {
+    if (month < from || month > to) continue;
+    for (const sport of sports) sum += row[sport] ?? 0;
+  }
+  return round(sum);
+};
+
+/**
+ * Three slot kinds, and no fourth:
+ *
+ *   {type: all,   unit: km}        every charted sport measured in that unit
+ *   {type: sport, sport: ran}      one sport, or a list of them summed together
+ *   {type: text,  value: "..."}    whatever the data cannot know
+ *
+ * A slot the registry cannot satisfy is dropped and named in `unknown` rather than
+ * rendered as a zero -- a missing sport key must not read as "you swam nothing".
+ *
+ * @param totals  {"2026-01": {ran: 40}}  month -> sport -> value, from buildData
+ * @param config  the parsed data/highlights.yml, or null when there is no such file
+ * @param sports  the registry, for labels, colours and units
+ */
+export function buildHighlights({ totals = {}, config, sports = {} }) {
+  if (!config || config.show === false) return null;
+  const { title = "Year in Review", items = [] } = config;
+  const from = asMonth(config.from);
+  const to = asMonth(config.to);
+  // a window that is missing, malformed or backwards has no honest number to show
+  if (!from || !to || from > to || !Array.isArray(items)) return null;
+
+  const unknown = [];
+  const out = [];
+  items.forEach((item, i) => {
+    const slot = { type: "text", ...item };
+    const note = slot.note;
+
+    if (slot.type === "text") {
+      // a free-text slot is the escape hatch, so it is never dropped for being empty
+      out.push({ type: "text", label: slot.label ?? "", value: slot.value ?? "", note });
+      return;
+    }
+
+    if (slot.type === "all") {
+      const unit = slot.unit ?? "km";
+      const keys = Object.keys(sports).filter((s) => (sports[s].unit ?? "km") === unit);
+      if (!keys.length) { unknown.push(`item ${i}: no sport measured in ${unit}`); return; }
+      out.push({
+        type: "all",
+        label: slot.label ?? "Total distance",
+        value: sumWindow(totals, keys, from, to),
+        unit,
+        sports: keys,
+        note,
+      });
+      return;
+    }
+
+    if (slot.type === "sport") {
+      const keys = [].concat(slot.sport ?? []);
+      const missing = keys.filter((s) => !(s in sports));
+      if (!keys.length || missing.length) {
+        unknown.push(`item ${i}: unknown sport ${missing.join(", ") || "(none given)"}`);
+        return;
+      }
+      const units = [...new Set(keys.map((s) => sports[s].unit ?? "km"))];
+      if (units.length > 1) { unknown.push(`item ${i}: mixed units ${units.join(" + ")}`); return; }
+      out.push({
+        type: "sport",
+        label: slot.label ?? keys.map((s) => sports[s].label ?? s).join(" + "),
+        value: sumWindow(totals, keys, from, to),
+        unit: units[0],
+        // a single sport lends the card its colour; a combo has no one colour to use
+        color: keys.length === 1 ? sports[keys[0]].color : undefined,
+        sports: keys,
+        note,
+      });
+      return;
+    }
+
+    unknown.push(`item ${i}: unknown type ${JSON.stringify(slot.type)}`);
+  });
+
+  return { title, from, to, range: formatMonthRange(from, to), items: out, unknown };
+}
+
+/**
+ * Months the highlight window asks for that the app does not have, split by why.
+ *
+ *   before  older than the charted range -- that data can never arrive, so a total
+ *           covering those months is quietly too small and stays that way
+ *   after   later than the charted range -- a window set up for a year still running.
+ *           Nothing is wrong; the figure just is not final yet.
+ *
+ * The browser only walks START..currentMonth, which is what makes the distinction
+ * worth drawing at all.
+ */
+export function highlightGaps({ from, to }, months) {
+  if (!months.length || !from || !to) return { before: [], after: [] };
+  const first = months[0];
+  const last = months[months.length - 1];
+  const asked = monthRange(from, to);
+  return {
+    before: asked.filter((m) => m < first),
+    after: asked.filter((m) => m > last),
+  };
 }

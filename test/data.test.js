@@ -15,7 +15,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { buildData, dataIssues, monthRange, currentMonth, START } from "../aggregate.js";
+import {
+  buildData, dataIssues, monthRange, currentMonth, buildHighlights, highlightGaps, START,
+} from "../aggregate.js";
 
 const LAST_CLOSED = "2026-10";
 
@@ -28,6 +30,10 @@ const monthFile = (m) => path.join(root, "data", `${m}.yml`);
 const sports = read("data/sports.yml");
 const amendments = read("data/amendments.yml");
 const goals = JSON.parse(fs.readFileSync(path.join(root, "data/goals.json"), "utf8"));
+// optional: the page renders perfectly well with no highlight strip at all
+const highlightConfig = fs.existsSync(path.join(root, "data/highlights.yml"))
+  ? read("data/highlights.yml")
+  : null;
 
 // Month files are read from the directory, not from a clock-derived range: the figures
 // below must mean the same thing whatever today is. (The browser cannot list a
@@ -161,4 +167,41 @@ test("every goal states a progress the renderer understands", () => {
       assert.equal(typeof target, "number", `${label} "${g.text}": needs a numeric target`);
     }
   }
+});
+
+test("the highlight strip is configured in a way the renderer understands", (t) => {
+  if (!highlightConfig) return t.skip("no data/highlights.yml");
+  const h = buildHighlights({ totals: d.totals, config: highlightConfig, sports });
+  // null means the window itself is unusable -- missing, malformed or backwards
+  assert.ok(h, "data/highlights.yml has no usable from/to window");
+  // every slot named a type and a sport the registry knows; a dropped one is a typo
+  assert.deepEqual(h.unknown, []);
+  assert.ok(h.items.length > 0, "a highlight section with no slots should be show: false");
+
+  // a window older than the charted range sums months that will never load. One that
+  // runs past today is fine and expected -- a review of the year you are still in.
+  const { before } = highlightGaps(h, months);
+  assert.deepEqual(before, [], `highlight window starts before ${START}`);
+});
+
+test("a computed highlight agrees with the charts it sits above", () => {
+  if (!highlightConfig) return;
+  // Same figures, two paths: the strip sums its own window out of `totals`, the charts
+  // sum calendar years. Pinning a number here would break on the next import of the
+  // open month, so the test pins the relationship instead.
+  const year = "2026";
+  const h = buildHighlights({
+    totals: d.totals,
+    sports,
+    config: {
+      from: `${year}-01`,
+      to: `${year}-12`,
+      items: [{ type: "all" }, { type: "sport", sport: "ran" }],
+    },
+  });
+  const km = Object.keys(sports).filter((s) => (sports[s].unit ?? "km") === "km");
+  const charted = km.reduce((sum, s) => sum + d.yearly[s][year], 0);
+  // per-sport rounding on one side, one rounding on the other -- a few hundredths apart
+  assert.ok(Math.abs(h.items[0].value - charted) <= 0.05, `all: ${h.items[0].value} vs ${charted}`);
+  assert.equal(h.items[1].value, d.yearly.ran[year]);
 });

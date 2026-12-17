@@ -1,0 +1,26 @@
+---
+# The highlight strip at the top of the page: a hand-picked summary over one window of
+# months. Nothing here is derived from the calendar -- the window is stated, so a review
+# written for 2026 keeps saying what it said once 2027 starts.
+#
+# `from` and `to` are inclusive "YYYY-MM". Months outside the charted range (START in
+# aggregate.js .. the current month) contribute nothing and are reported in the console.
+#
+# Every slot is one of three types, and there is no fourth:
+#
+#   type: all     every sport in sports.yml measured in `unit` (default km), summed
+#   type: sport   one sport key, or a list of them summed together
+#   type: text    free text, for everything the data cannot know
+#
+# `label` is optional: `all` falls back to "Total distance" and `sport` to the registry
+# label(s). `note` adds a grey sub-line to any slot. Drop or reorder slots freely --
+# the strip lays out whatever it is given. `show: false` hides the section entirely.
+
+title: Year in Review
+from: "2026-01"
+to: "2026-12"
+
+items:
+  - {type: all, label: "Everything, together"}
+  - {type: sport, sport: ran}
+  - {type: text, label: "Best run", value: "10.14 km in 00:57:37", note: "23.08.2026, 5'41\" pace"}

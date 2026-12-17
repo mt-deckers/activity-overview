@@ -29,6 +29,38 @@ const el = (tag, className, html) => {
   return node;
 };
 
+// one decimal everywhere: enough for a 24 km swim total, not so much that a 2700 km
+// year turns into noise. Fixed locale, so the page reads the same wherever it is opened.
+const fmtKm = (n) =>
+  n.toLocaleString("en-GB", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+/** The highlight strip: the configured window, as a row of cards. A computed slot
+ *  shows a number the charts could also tell you; a text slot shows whatever the data
+ *  could not know. Both look the same on purpose -- the point is the summary, not
+ *  where each figure came from. */
+const renderHighlights = (h) => {
+  const host = document.getElementById("highlights");
+  if (!h || !h.items.length) return;
+
+  host.appendChild(el("h2", "text-2xl font-bold mb-1 text-center", h.title));
+  host.appendChild(el("p", "mb-6 text-center text-sm text-gray-500", h.range));
+
+  // up to three across on a wide screen, stacked on a phone; a fourth card wraps
+  const grid = el("div", "grid grid-cols-1 sm:grid-cols-3 gap-4");
+  for (const item of h.items) {
+    const value = item.type === "text" ? item.value : `${fmtKm(item.value)} ${item.unit}`;
+    // a sport card borrows that sport's colour from the registry; everything else is ink
+    const style = item.color ? ` style="color:${item.color}"` : "";
+    grid.appendChild(el("div", "bg-white p-4 rounded shadow text-center", `
+      <div class="text-2xl font-bold break-words"${style}>${value}</div>
+      ${item.label ? `<div class="mt-1 text-sm text-gray-600">${item.label}</div>` : ""}
+      ${item.note ? `<div class="mt-1 text-xs text-gray-400">${item.note}</div>` : ""}
+    `));
+  }
+  host.appendChild(grid);
+  host.appendChild(el("br"));
+};
+
 const renderGoals = (goals, yearly) => {
   const list = document.getElementById("goals");
   // ml-6 clears the ✔/○ column, so a sub-line sits under the title rather than the marker
@@ -189,6 +221,7 @@ const renderAmendments = (amendments, registry) => {
 
 load()
   .then((d) => {
+    renderHighlights(d.highlights);
     renderCharts(d);
     renderGoals(d.goals, d.yearly);
     renderAmendments(d.amendments, d.registry);

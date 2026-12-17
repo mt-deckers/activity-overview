@@ -19,6 +19,7 @@ data/2026-10.yml     one file per month, written by import_fit.py - never edit b
 data/amendments.yml  every manual correction, with the reason - never touched by import
 data/sports.yml      which sports are charted, their colour and unit
 data/goals.json      the goal list
+data/highlights.yml  the highlight strip: one window of months, a few chosen slots
 vendor/js-yaml.min.js  the only third-party file in the repo, vendored rather than CDN
 package.json         "type": "module" plus the test script. No dependencies, no build.
 ```
@@ -65,6 +66,44 @@ FIT `sport` id and the importer picks it up; otherwise build it from `amendments
 A sport measured in anything but km gets its own chart rather than sharing the
 distance axis.
 
+## The highlight strip
+
+`data/highlights.yml` is the "year in review" at the top of the page: one window of
+months, summarised as a handful of cards. The window is **stated, never inferred** --
+a review written for 2026 keeps saying what it said once 2027 starts.
+
+```yaml
+title: Year in Review
+from: "2026-01"    # inclusive
+to: "2026-12"      # inclusive
+items:
+  - {type: all, label: "Everything, together"}
+  - {type: sport, sport: ran}
+  - {type: text, label: "Best run", value: "10.14 km in 00:57:37", note: "23.08.2026"}
+```
+
+Three slot types, and there is no fourth:
+
+```
+all      every sport in sports.yml measured in `unit` (default km), summed
+sport    one sport key, or a list of them summed together: [walked, ran]
+text     free text, for everything the numbers cannot know
+```
+
+`label` is optional -- `all` falls back to "Total distance" and `sport` to the registry
+label. `note` adds a grey sub-line to any slot. Slots render in the order written, three
+across on a wide screen; add a fourth and it wraps. `show: false` hides the section, and
+deleting the file does the same.
+
+A slot naming a sport that is not in `sports.yml` is **dropped, not zeroed** -- a typo
+must not read as "you swam nothing" -- and says so in the console. Same for a `sport`
+list that mixes units: kilometres and reps are not added together.
+
+The window may run past the newest data; that is just a review of a year still going,
+and the console says how many months are still to come. A window reaching back before
+`START` is the one real mistake, since those months never load -- the test suite fails
+on it.
+
 ## Retiring a goal
 
 A goal in `data/goals.json` is met or it is retired -- nothing is inferred from the
@@ -95,7 +134,8 @@ python3 -m pytest -q
   amendment on a month that has not ended, a system clock behind the data
 - `test/data.test.js` -- the real `data/` directory: that every sport has a registry
   entry, that every amendment names a reason, that every goal states a `done` the
-  renderer understands, and that the yearly totals still
+  renderer understands, that every highlight slot resolves against the registry, and
+  that the yearly totals still
   reproduce the old spreadsheet. It never asserts a value for the current month, since
   an open month keeps changing. `LAST_CLOSED` at the top marks how far the pinned
   historical figures reach -- it is a coverage marker, not a chore, and leaving it

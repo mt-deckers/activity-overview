@@ -1,6 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildData, dataIssues, monthRange, currentMonth, amendmentLog } from "../aggregate.js";
+import {
+  buildData, dataIssues, monthRange, currentMonth, amendmentLog, buildHighlights,
+  formatMonthRange, highlightGaps,
+} from "../aggregate.js";
 
 const SPORTS = {
   walked: { label: "Walked", color: "#3B82F6", unit: "km" },
@@ -214,4 +217,166 @@ test("the last day of a month still counts that month as open", () => {
   });
   assert.deepEqual(issues.openAmendments, ["2026-11"]);
   assert.deepEqual(issues.lastClosedNotClosed, ["2026-11"]);
+});
+
+
+// --- the highlight strip ------------------------------------------------------------
+// The window is stated in the config, never taken from the clock, so every one of these
+// is a fixed-input test with no "today" in it at all.
+
+const HTOTALS = {
+  "2025-12": { walked: 100, ran: 50 },
+  "2026-01": { walked: 10, ran: 5, swam: 1 },
+  "2026-06": { walked: 20, ran: 7 },
+  "2026-12": { walked: 30, ran: 8, swam: 2 },
+  "2027-01": { walked: 999 },
+};
+const highlights = (config, sports = SPORTS) =>
+  buildHighlights({ totals: HTOTALS, config, sports });
+const WINDOW = { from: "2026-01", to: "2026-12" };
+
+test("formatMonthRange says the window the way a person would", () => {
+  assert.equal(formatMonthRange("2026-01", "2026-12"), "January \u2013 December 2026");
+  assert.equal(formatMonthRange("2026-03", "2026-03"), "March 2026");
+  assert.equal(formatMonthRange("2025-11", "2026-02"), "November 2025 \u2013 February 2026");
+});
+
+test("an `all` slot sums every km sport inside the window and nothing outside it", () => {
+  const h = highlights({ ...WINDOW, items: [{ type: "all" }] });
+  // 10+5+1 + 20+7 + 30+8+2 = 83; the 2025 and 2027 months are not in the window
+  assert.equal(h.items[0].value, 83);
+  assert.equal(h.items[0].unit, "km");
+  assert.deepEqual(h.items[0].sports, ["walked", "ran", "swam"]);
+  assert.equal(h.items[0].label, "Total distance");
+});
+
+test("a narrower window takes fewer months", () => {
+  const h = highlights({ from: "2026-06", to: "2026-06", items: [{ type: "all" }] });
+  assert.equal(h.items[0].value, 27);
+  assert.equal(h.range, "June 2026");
+});
+
+test("a `sport` slot takes one sport, and a list of them sums", () => {
+  const h = highlights({
+    ...WINDOW,
+    items: [{ type: "sport", sport: "ran" }, { type: "sport", sport: ["walked", "ran"] }],
+  });
+  assert.equal(h.items[0].value, 20);
+  assert.equal(h.items[0].label, "Ran");
+  assert.equal(h.items[0].color, "#EF4444"); // one sport lends the card its colour
+  assert.equal(h.items[1].value, 80);
+  assert.equal(h.items[1].label, "Walked + Ran");
+  assert.equal(h.items[1].color, undefined); // a combo has no single colour
+});
+
+test("a label given in the config always wins", () => {
+  const h = highlights({ ...WINDOW, items: [{ type: "sport", sport: "ran", label: "On foot" }] });
+  assert.equal(h.items[0].label, "On foot");
+});
+
+test("a `text` slot is passed through untouched, including its note", () => {
+  const h = highlights({
+    ...WINDOW,
+    items: [{ type: "text", label: "Best run", value: "10.14 km", note: "23.08.2026" }],
+  });
+  assert.deepEqual(h.items[0], {
+    type: "text", label: "Best run", value: "10.14 km", note: "23.08.2026",
+  });
+});
+
+test("an empty text slot is kept, because free text is the escape hatch", () => {
+  const h = highlights({ ...WINDOW, items: [{ type: "text" }] });
+  assert.equal(h.items.length, 1);
+  assert.equal(h.items[0].value, "");
+});
+
+test("slots keep the order they were written in", () => {
+  const h = highlights({
+    ...WINDOW,
+    items: [{ type: "text", value: "a" }, { type: "all" }, { type: "sport", sport: "swam" }],
+  });
+  assert.deepEqual(h.items.map((i) => i.type), ["text", "all", "sport"]);
+});
+
+test("a slot naming an unknown sport is dropped and reported, never shown as zero", () => {
+  const h = highlights({
+    ...WINDOW,
+    items: [{ type: "sport", sport: "rowed" }, { type: "sport", sport: "ran" }],
+  });
+  assert.equal(h.items.length, 1);
+  assert.equal(h.items[0].label, "Ran");
+  assert.equal(h.unknown.length, 1);
+  assert.match(h.unknown[0], /rowed/);
+});
+
+test("an unknown slot type is dropped and reported", () => {
+  const h = highlights({ ...WINDOW, items: [{ type: "streak" }] });
+  assert.deepEqual(h.items, []);
+  assert.match(h.unknown[0], /streak/);
+});
+
+test("`all` follows the unit, so counts never land in the kilometre total", () => {
+  const sports = { ...SPORTS, jumped: { label: "Jumped", unit: "count" } };
+  const totals = { "2026-01": { walked: 10, jumped: 400 } };
+  const h = buildHighlights({
+    totals,
+    sports,
+    config: { ...WINDOW, items: [{ type: "all" }, { type: "all", unit: "count" }] },
+  });
+  assert.equal(h.items[0].value, 10);
+  assert.equal(h.items[1].value, 400);
+  assert.equal(h.items[1].unit, "count");
+});
+
+test("a combo spanning two units is refused rather than added up", () => {
+  const sports = { ...SPORTS, jumped: { label: "Jumped", unit: "count" } };
+  const h = buildHighlights({
+    totals: HTOTALS,
+    sports,
+    config: { ...WINDOW, items: [{ type: "sport", sport: ["walked", "jumped"] }] },
+  });
+  assert.deepEqual(h.items, []);
+  assert.match(h.unknown[0], /mixed units/);
+});
+
+test("the section switches off, and a broken window shows nothing at all", () => {
+  assert.equal(highlights(null), null);
+  assert.equal(highlights({ ...WINDOW, show: false, items: [{ type: "all" }] }), null);
+  assert.equal(highlights({ from: "2026-12", to: "2026-01", items: [] }), null);
+  assert.equal(highlights({ from: "2026-01", items: [] }), null);
+});
+
+test("a window written as a full date still means its month", () => {
+  const h = highlights({ from: "2026-01-01", to: "2026-12-31", items: [{ type: "all" }] });
+  assert.equal(h.from, "2026-01");
+  assert.equal(h.items[0].value, 83);
+  // js-yaml hands back a Date for an unquoted full date, which must mean the same thing
+  const d = highlights({
+    from: new Date("2026-01-01T00:00:00Z"),
+    to: new Date("2026-12-31T00:00:00Z"),
+    items: [{ type: "all" }],
+  });
+  assert.equal(d.range, "January \u2013 December 2026");
+  assert.equal(d.items[0].value, 83);
+});
+
+test("float noise does not leak into a highlight either", () => {
+  const h = buildHighlights({
+    totals: { "2026-01": { walked: 0.1 }, "2026-02": { walked: 0.2 } },
+    sports: SPORTS,
+    config: { ...WINDOW, items: [{ type: "all" }] },
+  });
+  assert.equal(h.items[0].value, 0.3);
+});
+
+test("a window reaching past the data is told apart from one reaching before it", () => {
+  const charted = monthRange("2024-01", "2026-11");
+  // a review of the running year: December has not happened, which is not a fault
+  assert.deepEqual(highlightGaps({ from: "2026-01", to: "2026-12" }, charted),
+    { before: [], after: ["2026-12"] });
+  // months older than START, on the other hand, are never going to show up
+  assert.deepEqual(highlightGaps({ from: "2023-11", to: "2024-01" }, charted),
+    { before: ["2023-11", "2023-12"], after: [] });
+  assert.deepEqual(highlightGaps({ from: "2026-01", to: "2026-11" }, charted),
+    { before: [], after: [] });
 });
