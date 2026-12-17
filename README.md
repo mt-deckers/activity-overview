@@ -1,12 +1,14 @@
 # Activity Overview
 
 Monthly and yearly distance charts, plus goal tracking, for walking / running /
-cycling / swimming. A static page with no build step: the browser reads the YAML in
+cycling / swimming, highlight strip. A static page with no build step: the browser reads the YAML in
 `data/` and does the aggregation itself.
 
 ## Run locally
 
 `python3 -m http.server 54587`
+
+<!---
 
 ## Deploy
 
@@ -156,7 +158,7 @@ https://github.com/mt-deckers/activity-overview/deployments
 
 See the latest deployment here:
 https://mt-deckers.github.io/activity-overview/
------------------------------------------------------
+
 
 import a watch export (the range decides what gets written, not the export):
 
@@ -167,3 +169,4 @@ run the tests:
   docker run --rm -v \$(pwd):/app -w /app node:22-alpine node --test 'test/*.test.js'
   docker run --rm -v \$(pwd):/app -w /app python:3.12-slim sh -c \\
     "pip install pytest -q --root-user-action=ignore && python -m pytest -q"
+--->

@@ -22,5 +22,5 @@ to: "2026-12"
 
 items:
   - {type: all, label: "Everything, together"}
-  - {type: sport, sport: ran}
+  - {type: sport, sport: swam}
   - {type: text, label: "Best run", value: "10.14 km in 00:57:37", note: "23.08.2026, 5'41\" pace"}
