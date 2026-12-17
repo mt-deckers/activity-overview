@@ -48,3 +48,7 @@
 2026-10:
   - {sport: swam, add: 0.84, note: "25m pool at 20m setting, 168 laps x 5m"}
   - {sport: swam, add: 0.82, note: "27m pool recorded at 25m setting until 25.10., 408 laps x 2m"}
+
+2026-12:
+  - {sport: walked, add: -5.00, note: "10.12.26"}
+  - {sport: cycled, add: 5.00, note:  "10.12.26"}
